@@ -28,7 +28,7 @@ export default function CheckoutPage() {
 
         {/* Progress Steps */}
         <div className="checkout-steps">
-          <div className={`checkout-step${step === 'review' ? ' active' : step !== 'review' ? ' done' : ''}`}>
+          <div className={`checkout-step${step === 'review' ? ' active' : ''}`}>
             <span className="checkout-step-num">1</span>
             <span className="checkout-step-label">Review</span>
           </div>

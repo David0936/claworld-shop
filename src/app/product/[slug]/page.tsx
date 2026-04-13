@@ -1,13 +1,8 @@
 "use client";
-import type { Metadata } from 'next';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { ProductCard } from '@/components/shared';
 import { mockProducts } from '@/lib/mock';
-
-interface Props {
-  params: { slug: string };
-}
 
 const faqItems = [
   { q: 'What do I get after purchase?', a: 'You receive a download link and the asset is automatically saved to your Library. You can re-download anytime from any device.' },
@@ -30,10 +25,20 @@ function FaqAccordion() {
   );
 }
 
-export default function ProductDetailPage({ params }: Props) {
-  const { slug } = params;
+export default function ProductDetailPage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params.slug;
   const product = mockProducts.find(p => p.slug === slug && p.status === 'published');
-  if (!product) notFound();
+
+  if (!product) {
+    return (
+      <div className="container" style={{ padding: '80px 24px', textAlign: 'center' }}>
+        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>Product Not Found</h1>
+        <p style={{ color: 'var(--text-dim)', marginBottom: 24 }}>This product doesn&apos;t exist or has been removed.</p>
+        <Link href="/marketplace" className="btn btn-primary btn-sm">Back to Marketplace</Link>
+      </div>
+    );
+  }
 
   const related = mockProducts
     .filter(p => p.id !== product.id && p.type === product.type)
@@ -48,7 +53,9 @@ export default function ProductDetailPage({ params }: Props) {
         <nav className="breadcrumb" style={{ padding: '20px 0 0' }}>
           <Link href="/marketplace" className="breadcrumb-link">Marketplace</Link>
           <span className="breadcrumb-sep">/</span>
-          <Link href={`/${product.type}s`} className="breadcrumb-link">{product.type.charAt(0).toUpperCase() + product.type.slice(1)}s</Link>
+          <Link href={`/${product.type}s`} className="breadcrumb-link">
+            {product.type.charAt(0).toUpperCase() + product.type.slice(1)}s
+          </Link>
           <span className="breadcrumb-sep">/</span>
           <span className="breadcrumb-current">{product.name}</span>
         </nav>
@@ -67,8 +74,8 @@ export default function ProductDetailPage({ params }: Props) {
                     key={i}
                     className={`product-gallery-thumb${i === 0 ? ' active' : ''}`}
                     onClick={() => {
-                      const el = document.getElementById('main-gallery-img');
-                      if (el) el.setAttribute('src', img);
+                      const el = document.getElementById('main-gallery-img') as HTMLImageElement | null;
+                      if (el) el.src = img;
                     }}
                   >
                     <img src={img} alt="" />
@@ -123,12 +130,16 @@ export default function ProductDetailPage({ params }: Props) {
               <button
                 className="btn-buy-now"
                 onClick={async () => {
-                  const res = await fetch('/api/purchases/' + product.id, { method: 'POST' });
-                  const data = await res.json();
-                  if (res.ok) {
-                    window.location.href = '/order/success';
-                  } else {
-                    alert(data.error || 'Purchase failed');
+                  try {
+                    const res = await fetch(`/api/purchases/${product.id}`, { method: 'POST' });
+                    const data = await res.json();
+                    if (res.ok) {
+                      window.location.href = '/order/success';
+                    } else {
+                      alert(data.error || 'Purchase failed');
+                    }
+                  } catch {
+                    alert('Something went wrong. Please try again.');
                   }
                 }}
               >
@@ -146,7 +157,6 @@ export default function ProductDetailPage({ params }: Props) {
         {/* Sections Below */}
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 40, marginBottom: 60 }}>
           <div>
-            {/* Included Content */}
             {product.includedContent && product.includedContent.length > 0 && (
               <div className="product-section">
                 <h2 className="product-section-title">What&apos;s Included</h2>
@@ -157,16 +167,12 @@ export default function ProductDetailPage({ params }: Props) {
                 </div>
               </div>
             )}
-
-            {/* How to Use */}
             {product.usageDesc && (
               <div className="product-section">
                 <h2 className="product-section-title">How to Use</h2>
                 <p style={{ fontSize: 14, color: 'var(--text-soft)', lineHeight: 1.7 }}>{product.usageDesc}</p>
               </div>
             )}
-
-            {/* Compatibility */}
             {product.compatibilityDesc && (
               <div className="product-section">
                 <h2 className="product-section-title">Compatibility</h2>
@@ -174,9 +180,7 @@ export default function ProductDetailPage({ params }: Props) {
               </div>
             )}
           </div>
-
           <div>
-            {/* FAQ */}
             <div className="product-section">
               <h2 className="product-section-title">FAQ</h2>
               <FaqAccordion />
@@ -184,7 +188,7 @@ export default function ProductDetailPage({ params }: Props) {
           </div>
         </div>
 
-        {/* Related Products */}
+        {/* Related */}
         {related.length > 0 && (
           <section style={{ marginBottom: 80 }}>
             <h2 className="section-header-title" style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, marginBottom: 24 }}>

@@ -35,7 +35,7 @@ export default function MarketplacePage() {
       case 'price_asc': list = [...list].sort((a, b) => a.price - b.price); break;
       case 'price_desc': list = [...list].sort((a, b) => b.price - a.price); break;
       case 'is_hot': list = [...list].sort((a, b) => (b.isHot ? 1 : 0) - (a.isHot ? 1 : 0)); break;
-      default: list = [...list].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()); break;
+      default: list = [...list].sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()); break;
     }
     return list;
   }, [activeCategory, sortBy, search]);

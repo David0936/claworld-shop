@@ -33,7 +33,7 @@ export default function CategoryPage({ type, title, subtitle }: CategoryPageProp
       case 'price_asc': return [...list].sort((a, b) => a.price - b.price);
       case 'price_desc': return [...list].sort((a, b) => b.price - a.price);
       case 'is_hot': return [...list].sort((a, b) => (b.isHot ? 1 : 0) - (a.isHot ? 1 : 0));
-      default: return [...list].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      default: return [...list].sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime());
     }
   }, [type, sortBy, search]);
 
