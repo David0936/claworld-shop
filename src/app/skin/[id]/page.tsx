@@ -61,8 +61,8 @@ export default function SkinDetailPage() {
     if (!id) return;
     setLoading(true);
     Promise.all([
-      fetch(`/api/skins/${id}`).then(r => r.json()),
-      fetch("/api/skins").then(r => r.json()),
+      fetch(`/api/products/${id}`).then(r => r.json()),
+      fetch("/api/products").then(r => r.json()),
     ]).then(([detail, allData]) => {
       setSkin(detail.skin || null);
       const rel = (allData.skins || []).filter((s: Skin) => s.id !== id && s.category === (detail.skin?.category || "")).slice(0, 4);
@@ -102,16 +102,16 @@ export default function SkinDetailPage() {
         <span className="empty-icon">🔍</span>
         <h3>Item not found</h3>
         <p>This item may no longer be available.</p>
-        <Link href="/" className="btn btn-primary" style={{ marginTop: 20, display: "inline-flex" }}>Browse Store →</Link>
+        <Link href="/" className="btn btn-primary" style={{ marginTop: 20, display: "inline-flex" }}>Browse Marketplace →</Link>
       </div>
     </div>
   );
 
-  const imgs: string[] = JSON.parse(skin.images || "[]");
-  const tags: string[] = skin.tags ? skin.tags.split(",").filter(Boolean) : [];
-  const usageNotes = USAGE_NOTES[skin.category] || USAGE_NOTES.character;
-  const faqs = FAQ_DATA[skin.category] || FAQ_DATA.character;
-  const typeClass = skin.category === "character" ? "type-character" : skin.category === "space" ? "type-space" : "type-pet";
+  const imgs: string[] = JSON.parse(product.images || "[]");
+  const tags: string[] = product.tags ? product.tags.split(",").filter(Boolean) : [];
+  const usageNotes = USAGE_NOTES[product.category] || USAGE_NOTES.character;
+  const faqs = FAQ_DATA[product.category] || FAQ_DATA.character;
+  const typeClass = product.category === "character" ? "type-character" : product.category === "space" ? "type-space" : "type-pet";
 
   return (
     <div style={{ paddingTop: "calc(var(--nav-h) + 40px)", paddingBottom: 80, background: "var(--bg-page)" }}>
@@ -120,17 +120,17 @@ export default function SkinDetailPage() {
         <div style={{ fontSize: 13, color: "var(--text-light)", marginBottom: 28, fontFamily: "'Quicksand', sans-serif" }}>
           <Link href="/" style={{ color: "var(--text-dim)" }}>Shop</Link>
           <span style={{ margin: "0 8px", color: "var(--border-dark)" }}>›</span>
-          <Link href={`/?category=${skin.category}`} style={{ color: "var(--text-dim)" }}>{CAT_LABEL[skin.category]}</Link>
+          <Link href={`/?category=${product.category}`} style={{ color: "var(--text-dim)" }}>{CAT_LABEL[product.category]}</Link>
           <span style={{ margin: "0 8px", color: "var(--border-dark)" }}>›</span>
-          <span style={{ color: "var(--text-main)" }}>{skin.name}</span>
+          <span style={{ color: "var(--text-main)" }}>{product.name}</span>
         </div>
 
-        <div className="skin-detail-grid" style={{ gridTemplateColumns: "1fr 380px" }}>
+        <div className="product-detail-grid" style={{ gridTemplateColumns: "1fr 380px" }}>
           {/* Left: Preview + Details */}
           <div>
             {/* Main image */}
-            <div className="skin-detail-preview">
-              <img src={imgs[0] || `https://picsum.photos/seed/${skin.id}/800/600`} alt={skin.name}
+            <div className="product-detail-preview">
+              <img src={imgs[0] || `https://picsum.photos/seed/${product.id}/800/600`} alt={product.name}
                 style={{ width: "100%", height: 400, objectFit: "cover" }} />
             </div>
 
@@ -147,8 +147,8 @@ export default function SkinDetailPage() {
 
             {/* About this item */}
             <div style={{ marginBottom: 32 }}>
-              <h2 style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 18, fontWeight: 700, color: "var(--text-main)", marginBottom: 16 }}>About This {CAT_MAP[skin.category]}</h2>
-              <p style={{ fontSize: 15, lineHeight: 1.8, color: "var(--text-dim)", marginBottom: 20 }}>{skin.description}</p>
+              <h2 style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 18, fontWeight: 700, color: "var(--text-main)", marginBottom: 16 }}>About This {CAT_MAP[product.category]}</h2>
+              <p style={{ fontSize: 15, lineHeight: 1.8, color: "var(--text-dim)", marginBottom: 20 }}>{product.description}</p>
               {tags.length > 0 && (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {tags.map(t => (
@@ -198,14 +198,14 @@ export default function SkinDetailPage() {
             {/* Related */}
             {related.length > 0 && (
               <div>
-                <h2 style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 18, fontWeight: 700, color: "var(--text-main)", marginBottom: 16 }}>More {CAT_LABEL[skin.category]}</h2>
+                <h2 style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 18, fontWeight: 700, color: "var(--text-main)", marginBottom: 16 }}>More {CAT_LABEL[product.category]}</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
                   {related.map(r => {
                     const ri: string[] = JSON.parse(r.images || "[]");
                     return (
                       <Link key={r.id} href={`/skin/${r.id}`} style={{ textDecoration: "none" }}>
-                        <div className="skin-card" style={{ borderRadius: 12 }}>
-                          <img src={ri[0] || `https://picsum.photos/seed/${r.id}/300/200`} alt={r.name} className="skin-card-img" style={{ height: 110 }} />
+                        <div className="product-card" style={{ borderRadius: 12 }}>
+                          <img src={ri[0] || `https://picsum.photos/seed/${r.id}/300/200`} alt={r.name} className="product-card-img" style={{ height: 110 }} />
                           <div style={{ padding: "10px 12px" }}>
                             <div style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 12, fontWeight: 700, color: "var(--text-main)", marginBottom: 4, display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.name}</div>
                             <div style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 14, fontWeight: 700, color: "var(--text-main)" }}>${r.price.toFixed(2)}</div>
@@ -226,26 +226,26 @@ export default function SkinDetailPage() {
               <div style={{ background: "#FFFFFF", borderRadius: 20, border: "1px solid var(--border)", padding: 24, boxShadow: "var(--sh-card)" }}>
                 {/* Category + rarity */}
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                  <span className={`skin-card-type ${typeClass}`}>{CAT_MAP[skin.category]}</span>
-                  <span style={{ background: "var(--bg-cream)", color: "var(--text-dim)", padding: "3px 10px", borderRadius: 14, fontSize: 11, fontWeight: 700, fontFamily: "'Quicksand', sans-serif", textTransform: "capitalize" }}>{skin.rarity}</span>
+                  <span className={`product-card-type ${typeClass}`}>{CAT_MAP[product.category]}</span>
+                  <span style={{ background: "var(--bg-cream)", color: "var(--text-dim)", padding: "3px 10px", borderRadius: 14, fontSize: 11, fontWeight: 700, fontFamily: "'Quicksand', sans-serif", textTransform: "capitalize" }}>{product.rarity}</span>
                 </div>
 
-                <h1 className="skin-info-title" style={{ fontSize: 22 }}>{skin.name}</h1>
+                <h1 className="product-info-title" style={{ fontSize: 22 }}>{product.name}</h1>
 
                 <div style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 32, fontWeight: 700, color: "var(--text-main)", marginBottom: 20, letterSpacing: "-0.3px" }}>
                   {owned
                     ? <span style={{ color: "#5A8040", fontSize: 18 }}>✓ Collected</span>
-                    : `$${skin.price.toFixed(2)}`
+                    : `$${product.price.toFixed(2)}`
                   }
                 </div>
 
                 {/* Meta */}
                 <div style={{ display: "grid", gap: 10, marginBottom: 20, padding: "16px 0", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
                   {[
-                    { label: "Type", val: CAT_MAP[skin.category] },
-                    { label: "Rarity", val: skin.rarity.charAt(0).toUpperCase() + skin.rarity.slice(1) },
-                    { label: "Creator", val: skin.creator || "Claworld Team" },
-                    { label: "Added", val: new Date(skin.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" }) },
+                    { label: "Type", val: CAT_MAP[product.category] },
+                    { label: "Rarity", val: product.rarity.charAt(0).toUpperCase() + product.rarity.slice(1) },
+                    { label: "Creator", val: product.creator || "Claworld Team" },
+                    { label: "Added", val: new Date(product.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" }) },
                   ].map(row => (
                     <div key={row.label} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                       <span style={{ color: "var(--text-light)", fontFamily: "'Quicksand', sans-serif", fontWeight: 600 }}>{row.label}</span>

@@ -8,24 +8,25 @@ export async function POST(req: NextRequest) {
     const user = await getSession();
     if (!user) throw new ApiError(401, "Not authenticated");
 
-    const { skin_id } = await req.json();
+    const { product_id } = await req.json();
 
     const db = getDb();
     const purchase = db
-      .prepare("SELECT * FROM purchases WHERE user_id = ? AND skin_id = ?")
-      .get(user.id, skin_id);
+      .prepare("SELECT * FROM purchases WHERE user_id = ? AND product_id = ?")
+      .get(user.id, product_id);
 
-    if (!purchase) throw new ApiError(403, "You don't own this skin");
+    if (!purchase) throw new ApiError(403, "You don't own this product");
 
-    const skin = db.prepare("SELECT * FROM skins WHERE id = ?").get(skin_id) as {
-      name: string; download_url: string; image_url: string; rarity: string;
+    const product = db.prepare("SELECT * FROM products WHERE id = ?").get(product_id) as {
+      name: string; download_url: string; image_url: string; rarity: string; license_type: string;
     };
 
     return Response.json({
-      message: "Sync confirmed — skin is owned",
-      skin_id,
-      name: skin?.name,
-      download_url: skin?.download_url,
+      message: "Sync confirmed — product is owned",
+      product_id,
+      name: product?.name,
+      download_url: product?.download_url,
+      license_type: product?.license_type || 'personal',
     });
   } catch (err) {
     if (err instanceof ApiError) {

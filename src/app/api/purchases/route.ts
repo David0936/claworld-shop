@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb, type DbPurchase, type DbSkin } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { ApiError } from "@/lib/api-error";
 
@@ -11,13 +11,13 @@ export async function GET(_req: NextRequest) {
     const db = getDb();
     const purchases = db
       .prepare(`
-        SELECT p.*, s.name, s.image_url, s.rarity, s.category, s.download_url, s.file_size
+        SELECT p.*, pr.name, pr.image_url, pr.rarity, pr.category, pr.download_url, pr.file_size, pr.license_type
         FROM purchases p
-        JOIN skins s ON p.skin_id = s.id
+        JOIN products pr ON p.product_id = pr.id
         WHERE p.user_id = ?
-        ORDER BY p.purchased_at DESC
+        ORDER BY p.created_at DESC
       `)
-      .all(user.id) as (DbPurchase & { name: string; image_url: string; rarity: string; category: string; download_url: string; file_size: number })[];
+      .all(user.id);
 
     return Response.json({ purchases });
   } catch (err) {

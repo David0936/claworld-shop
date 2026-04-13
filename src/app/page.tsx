@@ -31,7 +31,7 @@ export default function HomePage() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/skins?sort=newest").then(r => r.json()),
+      fetch("/api/products?sort=newest").then(r => r.json()),
       fetch("/api/updates?limit=3").then(r => r.json()),
       fetch("/api/auth/me").then(r => r.json()),
     ]).then(([skinData, updateData, idData]) => {
@@ -126,7 +126,7 @@ export default function HomePage() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
             <div>
               <h2 style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 22, fontWeight: 700, color: "var(--text-main)" }}>
-                {activeStyle === "All" ? "Shop Collection" : `${activeStyle} Styles`}
+                {activeStyle === "All" ? "Marketplace" : `${activeStyle} Styles`}
               </h2>
               <p style={{ fontSize: 13, color: "var(--text-light)", marginTop: 4 }}>{filtered.length} {filtered.length === 1 ? "item" : "items"}</p>
             </div>

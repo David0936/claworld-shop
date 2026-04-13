@@ -32,7 +32,7 @@ export default function LibraryPage() {
       if (d.logged_in) {
         Promise.all([
           fetch("/api/purchases").then(r => r.json()),
-          fetch("/api/skins").then(r => r.json()),
+          fetch("/api/products").then(r => r.json()),
         ]).then(([p, s]) => {
           setPurchases(p.purchases || []);
           setSkins(s.skins || []);
