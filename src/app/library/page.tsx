@@ -1,123 +1,157 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Download, Package } from "lucide-react";
+import Nav from "@/components/Nav";
 
-interface Purchase {
-  id: string;
-  skin_id: string;
-  price_paid: number;
-  purchased_at: string;
-  name: string;
-  image_url: string;
-  rarity: string;
-  category: string;
-  download_url: string;
-  file_size: number;
-}
+interface Purchase { id: number; skin_id: string; created_at: string; }
+interface Skin { id: string; name: string; description: string; rarity: string; price: number; images: string; category: string; }
+interface Identity { logged_in: boolean; username: string | null; }
 
-function formatSize(bytes: number): string {
-  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
-  return (bytes / 1048576).toFixed(1) + " MB";
-}
+const TABS = [
+  { key: "character", label: "My Characters" },
+  { key: "space", label: "My Spaces" },
+  { key: "pet", label: "My Pets" },
+  { key: "diy", label: "My DIY Creations" },
+];
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+function TypeBadge({ category }: { category: string }) {
+  const map: Record<string, string> = { character: "Character", space: "Space", pet: "Pet" };
+  return <span className={`skin-card-type type-${category}`}>{map[category] || category}</span>;
 }
 
 export default function LibraryPage() {
-  const router = useRouter();
+  const [identity, setIdentity] = useState<Identity | null>(null);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [skins, setSkins] = useState<Skin[]>([]);
+  const [activeTab, setActiveTab] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
 
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((d) => { if (!d.user) router.push("/login"); })
-      .catch(() => router.push("/login"));
-    fetch("/api/purchases")
-      .then((r) => r.json())
-      .then((d) => setPurchases(d.purchases || []))
-      .finally(() => setLoading(false));
-  }, [router]);
+    fetch("/api/auth/me").then(r => r.json()).then(d => {
+      setIdentity(d);
+      if (d.logged_in) {
+        Promise.all([
+          fetch("/api/purchases").then(r => r.json()),
+          fetch("/api/skins").then(r => r.json()),
+        ]).then(([p, s]) => {
+          setPurchases(p.purchases || []);
+          setSkins(s.skins || []);
+          setLoading(false);
+        }).catch(() => setLoading(false));
+      } else {
+        setLoading(false);
+      }
+    }).catch(() => setLoading(false));
+  }, []);
 
-  useEffect(() => {
-    if (toast) { const t = setTimeout(() => setToast(null), 3000); return () => clearTimeout(t); }
-  }, [toast]);
+  const ownedIds = purchases.map(p => p.skin_id);
+  const tabKey = TABS[activeTab].key;
 
-  async function syncToLocal(purchase: Purchase) {
-    try {
-      const res = await fetch("/api/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: "local-sync",
-          skin_id: purchase.skin_id,
-          name: purchase.name,
-          image_url: purchase.image_url,
-          rarity: purchase.rarity,
-          download_url: purchase.download_url,
-        }),
-      });
-      const d = await res.json();
-      setToast({ msg: d.message || "Skin synced!", type: "success" });
-    } catch {
-      setToast({ msg: "Sync failed", type: "error" });
-    }
+  const filtered = skins.filter(s => {
+    if (tabKey === "diy") return false; // DIY is a separate concept
+    return ownedIds.includes(s.id) && (tabKey === "all" || s.category === tabKey);
+  });
+
+  if (!loading && !identity?.logged_in) {
+    return (
+      <div>
+        <Nav />
+        <div style={{ paddingTop: "var(--nav-h)" }}>
+          <div className="empty" style={{ paddingTop: 120 }}>
+            <span className="empty-icon">🔐</span>
+            <h3>Sign in to view your library</h3>
+            <p>Your collected items will appear here</p>
+            <div style={{ marginTop: 24, display: "flex", gap: 12, justifyContent: "center" }}>
+              <Link href="/login" className="btn btn-ghost">Sign In</Link>
+              <Link href="/register" className="btn btn-primary">Get Started</Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
-  if (loading) return <div className="loading-overlay" style={{ minHeight: "50vh" }}><div className="spinner" /> Loading...</div>;
-
   return (
-    <div className="page-container" style={{ paddingTop: 40, paddingBottom: 80 }}>
-      <div className="section-header">
-        <div>
-          <h2 className="section-title">📦 My Library</h2>
-          <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 4 }}>
-            {purchases.length} skin{purchases.length !== 1 ? "s" : ""} owned
-          </p>
+    <div>
+      <Nav />
+      <div className="page-bg" style={{ paddingTop: "var(--nav-h)" }}>
+        <div className="page-wrap" style={{ paddingTop: 40, paddingBottom: 80 }}>
+          <div style={{ marginBottom: 32 }}>
+            <h1 style={{ fontFamily: "'Quicksand', sans-serif", fontSize: 28, fontWeight: 800, color: "var(--charcoal)", marginBottom: 6 }}>
+              My Library
+            </h1>
+            <p style={{ fontSize: 14, color: "var(--text-soft)" }}>
+              {identity?.logged_in ? `Welcome back, ${identity.username}!` : "Your collected items"}
+            </p>
+          </div>
+
+          {/* Tabs */}
+          <div className="lib-tabs">
+            {TABS.map((tab, i) => (
+              <button key={tab.key} className={`lib-tab${activeTab === i ? " active" : ""}`} onClick={() => setActiveTab(i)}>
+                {tab.label}
+                {i < 3 && (
+                  <span style={{ marginLeft: 8, background: "var(--bg-cream)", borderRadius: 20, padding: "1px 8px", fontSize: 11, fontWeight: 700, color: "var(--text-soft)" }}>
+                    {skins.filter(s => ownedIds.includes(s.id) && s.category === tab.key).length}
+                  </span>
+                )}
+                {i === 3 && (
+                  <span style={{ marginLeft: 8, background: "var(--bg-cream)", borderRadius: 20, padding: "1px 8px", fontSize: 11, fontWeight: 700, color: "var(--text-soft)" }}>0</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {loading ? (
+            <div className="loading-row"><div className="spinner" /><span>Loading...</span></div>
+          ) : tabKey === "diy" ? (
+            <div className="empty">
+              <span className="empty-icon">🎨</span>
+              <h3>No DIY creations yet</h3>
+              <p>Head to DIY Studio to generate your first pixel companion</p>
+              <div style={{ marginTop: 20 }}>
+                <Link href="/diy" className="btn btn-primary">Go to DIY Studio →</Link>
+              </div>
+            </div>
+          ) : filtered.length > 0 ? (
+            <div className="skin-grid">
+              {filtered.map(skin => {
+                const imgs: string[] = JSON.parse(skin.images || "[]");
+                return (
+                  <Link key={skin.id} href={`/skin/${skin.id}`} className="skin-card owned-card">
+                    <img src={imgs[0] || `https://picsum.photos/seed/${skin.id}/400/320`} alt={skin.name} className="skin-card-img" />
+                    <div className="skin-card-body">
+                      <TypeBadge category={skin.category} />
+                      <div className="skin-card-title" style={{ marginTop: 6 }}>{skin.name}</div>
+                      <div className="skin-card-desc">{skin.description}</div>
+                      <div className="skin-card-footer">
+                        <span className="skin-price owned">✓ Collected</span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="empty">
+              <span className="empty-icon">📦</span>
+              <h3>No items in this category</h3>
+              <p>Explore the store to find {TABS[activeTab].label.toLowerCase().replace("my ", "")}</p>
+              <div style={{ marginTop: 20 }}>
+                <Link href="/" className="btn btn-primary">Browse Store →</Link>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {purchases.length === 0 ? (
-        <div className="empty">
-          <div className="empty-icon"><Package size={64} style={{ opacity: 0.3 }} /></div>
-          <p>No skins yet. Go to the store to buy some!</p>
-          <Link href="/" className="btn btn-primary" style={{ marginTop: 20 }}>Browse Store →</Link>
+      <footer className="footer">
+        <div className="footer-inner">
+          <div className="footer-bottom" style={{ borderTop: "none", paddingTop: 0 }}>
+            <p>© 2025 CWORLD. A cozy home for your AI companion.</p>
+          </div>
         </div>
-      ) : (
-        <div className="owned-grid">
-          {purchases.map((p) => (
-            <div key={p.id} className="owned-card">
-              <img src={p.image_url} alt={p.name} className="owned-thumb" />
-              <div className="owned-info">
-                <div className="owned-name">{p.name}</div>
-                <div className="owned-meta">
-                  <span className={`badge rarity-${p.rarity}`} style={{ marginRight: 6 }}>{p.rarity}</span>
-                  {p.category} · {formatDate(p.purchased_at)} · {formatSize(p.file_size)}
-                </div>
-                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  <a href={p.download_url} download className="btn btn-outline btn-sm">
-                    <Download size={13} /> Download
-                  </a>
-                  <button onClick={() => syncToLocal(p)} className="btn btn-ghost btn-sm">
-                    🔄 Sync to Claworld
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Toast */}
-      {toast && (
-        <div className="toast-container">
-          <div className={`toast toast-${toast.type}`}>{toast.msg}</div>
-        </div>
-      )}
+      </footer>
     </div>
   );
 }

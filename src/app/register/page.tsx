@@ -5,78 +5,112 @@ import { useRouter } from "next/navigation";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((d) => { if (d.user) router.push("/library"); });
+    fetch("/api/auth/me").then(r => r.json()).then(d => {
+      if (d.logged_in) router.push("/library");
+    });
   }, [router]);
 
-  async function submit(e: React.FormEvent) {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
     setLoading(true);
     try {
-      const r = await fetch("/api/auth/register", {
+      const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, email, password }),
+        body: JSON.stringify(form),
       });
-      const d = await r.json();
-      if (!r.ok) {
-        if (d.field) setErrors({ [d.field]: d.error });
-        else setErrors({ general: d.error });
-      } else {
+      const data = await res.json();
+      if (res.ok) {
         router.push("/library");
-        router.refresh();
+      } else {
+        if (data.field) setErrors({ [data.field]: data.error });
+        else setErrors({ general: data.error || "Registration failed" });
       }
-    } finally {
-      setLoading(false);
+    } catch {
+      setErrors({ general: "Something went wrong. Please try again." });
     }
-  }
+    setLoading(false);
+  };
 
   return (
-    <div style={{ minHeight: "calc(100vh - 64px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
-      <div className="modal" style={{ maxWidth: 400 }}>
-        <div className="modal-body">
-          <div className="auth-header">
-            <div style={{ fontSize: 40, marginBottom: 12 }}>🚀</div>
-            <h2>Create Account</h2>
-            <p>Join Claworld Shop — it&apos;s free</p>
+    <div className="auth-wrap">
+      <div className="auth-card">
+        <div className="auth-head">
+          <span className="auth-icon">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+              <rect x="4" y="4" width="16" height="16" rx="4" fill="#C07850"/>
+              <rect x="24" y="4" width="16" height="16" rx="4" fill="#A8C4A0"/>
+              <rect x="4" y="24" width="16" height="16" rx="4" fill="#9BB5C8"/>
+              <rect x="24" y="24" width="16" height="16" rx="4" fill="#C4A882"/>
+            </svg>
+          </span>
+          <div className="auth-title">Create your account</div>
+          <div className="auth-sub">Join CWORLD and start building your collection</div>
+        </div>
+        <form className="auth-body" onSubmit={handleSubmit}>
+          {errors.general && <div className="err-msg">{errors.general}</div>}
+
+          <div className="field">
+            <label htmlFor="username">Username</label>
+            <input
+              id="username"
+              className={`input${errors.username ? " input-err" : ""}`}
+              type="text"
+              placeholder="Choose a username"
+              value={form.username}
+              onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
+              required
+            />
+            {errors.username && <span className="err-msg">{errors.username}</span>}
           </div>
-          <form onSubmit={submit} className="form-grid">
-            {errors.general && (
-              <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid var(--negative)", borderRadius: 8, padding: "10px 14px", fontSize: 13, color: "var(--negative)" }}>
-                {errors.general}
-              </div>
-            )}
-            <div className="field">
-              <label>Username</label>
-              <input className={`input${errors.username ? " input-error" : ""}`} type="text" placeholder="YourDisplayName" value={username} onChange={(e) => setUsername(e.target.value)} />
-              {errors.username && <span className="error-msg">{errors.username}</span>}
-            </div>
-            <div className="field">
-              <label>Email</label>
-              <input className={`input${errors.email ? " input-error" : ""}`} type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-              {errors.email && <span className="error-msg">{errors.email}</span>}
-            </div>
-            <div className="field">
-              <label>Password</label>
-              <input className={`input${errors.password ? " input-error" : ""}`} type="password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
-              {errors.password && <span className="error-msg">{errors.password}</span>}
-            </div>
-            <button type="submit" className="btn btn-primary btn-lg" disabled={loading} style={{ width: "100%" }}>
-              {loading ? <><span className="spinner" /> Creating account...</> : "Create Account"}
-            </button>
-          </form>
-          <div className="auth-footer">
-            Already have an account? <Link href="/login">Sign in</Link>
+
+          <div className="field">
+            <label htmlFor="email">Email address</label>
+            <input
+              id="email"
+              className={`input${errors.email ? " input-err" : ""}`}
+              type="email"
+              placeholder="you@example.com"
+              value={form.email}
+              onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+              autoComplete="email"
+              required
+            />
+            {errors.email && <span className="err-msg">{errors.email}</span>}
           </div>
+
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              className={`input${errors.password ? " input-err" : ""}`}
+              type="password"
+              placeholder="Min 6 characters"
+              value={form.password}
+              onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+              autoComplete="new-password"
+              required
+            />
+            {errors.password && <span className="err-msg">{errors.password}</span>}
+          </div>
+
+          <button type="submit" className="btn btn-primary btn-lg" style={{ width: "100%" }} disabled={loading}>
+            {loading ? <><div className="spinner" />Creating account...</> : "Create Account →"}
+          </button>
+
+          <div className="auth-divider">or</div>
+          <Link href="/login" className="btn btn-ghost" style={{ width: "100%", textAlign: "center", display: "flex", justifyContent: "center" }}>
+            Sign in instead
+          </Link>
+        </form>
+        <div className="auth-footer">
+          <Link href="/">← Back to store</Link>
         </div>
       </div>
     </div>
